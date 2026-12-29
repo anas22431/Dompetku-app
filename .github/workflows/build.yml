@@ -14,6 +14,10 @@ jobs:
         with:
           channel: stable
       - run: unzip -q dompetku.zip
+      - name: Pasang kunci tanda tangan tetap
+        run: |
+          mkdir -p ~/.android
+          cp dompetku/signing/debug.keystore ~/.android/debug.keystore
       - name: Build
         working-directory: dompetku
         run: |
@@ -23,8 +27,12 @@ jobs:
           dart run build_runner build
           flutter test
           flutter build apk --release
+      - name: Cek tanda tangan APK
+        run: |
+          APKSIGNER=$(ls $ANDROID_HOME/build-tools/*/apksigner | sort -V | tail -1)
+          $APKSIGNER verify --print-certs dompetku/build/app/outputs/flutter-apk/app-release.apk | tee cert.txt
+          grep -qi 14e785026cdc9bd34375861a256b5e8a7fc28070d008d66dc64dafa9c0b64755 cert.txt
       - uses: actions/upload-artifact@v4
         with:
           name: dompetku-apk
           path: dompetku/build/app/outputs/flutter-apk/app-release.apk
-          
